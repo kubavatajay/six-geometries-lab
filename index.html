@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six Geometries Lab</title>
+<meta name="claude:search" content="An interactive orthodontic biomechanics sandbox for the six two-bracket geometries. Learners tilt and step two brackets or place a V-bend, and see the wire shape, forces, moments and geometry class update live, then explore statically determinate versus indeterminate systems, a four-step equilibrium solver, force-diagram rules and a practice quiz. Built like a physics simulator with live diagrams.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#04090a">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:image" content="docs/preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04090a;--stage:#0a1512;--grid:rgba(120,200,160,.05);--ink:#ecf6f0;--mute:#93a89d;--mist:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--g:#2fd48f;--red:#ff5a4e;--blue:#4c8dff;--yel:#f2b33d;--wire:#c9d3da;--tooth:#f6f3ea;--toothline:#8a8f86}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 700px at 80% -10%,rgba(47,212,143,.10),transparent 60%),radial-gradient(900px 600px at -10% 30%,rgba(76,141,255,.06),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,6vw,50px)}h2{font-size:clamp(24px,4vw,34px)}h3{font-size:19px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s;color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button.on{background:linear-gradient(180deg,#36e29b,#18a96d);border-color:#36e29b;color:#03140c;font-weight:600;box-shadow:0 6px 24px -8px rgba(47,212,143,.6)}button:hover{border-color:rgba(47,212,143,.5)}
+.src{font-size:13px;color:var(--mute)}
+.badge{position:fixed;right:10px;bottom:10px;z-index:50;pointer-events:none;font:700 11px "Space Grotesk",sans-serif;letter-spacing:.04em;color:var(--mute);opacity:.55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="badge" aria-hidden="true">OrthIntel</div>
+
+<style>
+header{background:radial-gradient(90% 160% at 80% -20%,rgba(47,212,143,.28) 0%,transparent 55%),linear-gradient(180deg,#020605,#04090a);color:#eaf7f0;padding:56px 0 40px;border-bottom:1px solid var(--line)}header h1{font-size:clamp(40px,7.5vw,76px);letter-spacing:-.02em}header p{font-size:18px;color:#b8cec2}header h1{color:#fff;letter-spacing:-.01em}header h1 b{background:linear-gradient(90deg,#36e29b,#7af5c3);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+header p{margin:0;max-width:62ch;opacity:.95}
+header .by{display:inline-block;font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;margin-top:14px;font-size:14px;border:1px solid #2c6b50;border-radius:999px;padding:4px 12px;color:#bfeed8}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:6px;padding:8px 16px;max-width:1240px;margin:0 auto}
+nav button{flex:none;white-space:nowrap}
+</style>
+<header><div class="wrap">
+<h1>The Six Geometries <b>Lab</b></h1>
+<p>Tilt two brackets, step them, or bend the wire, and watch the force system a straight wire delivers. Then see why some appliances can be measured and solved, and others cannot.</p>
+<div class="by">Created by Dr. Ajay Kubavat &amp; Dr. Ravikumar Anthony · OrthIntel</div>
+</div></header>
+<nav><div class="scroll" id="tabs">
+<button data-t="lab" class="on">Geometry lab</button>
+<button data-t="curve">The continuum</button>
+<button data-t="det">1-couple vs 2-couple</button>
+<button data-t="eq">Draw the force diagram</button>
+<button data-t="clinic">Clinical playbook</button>
+<button data-t="quiz">Practice</button>
+<a href="occlusal.html" style="flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#06140e;color:#35e09b;text-decoration:none;font-weight:600;white-space:nowrap">Occlusal cast reader →</a>
+</div></nav>
+
+<style>
+section.tab{display:none;padding:22px 0 30px}section.tab.show{display:block}
+.lab{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{background:radial-gradient(70% 80% at 50% 35%,#13261e 0%,#08110e 60%,#030706 100%);border:1px solid var(--line);border-radius:22px;padding:8px;position:relative;box-shadow:0 40px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}.stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;box-shadow:inset 0 0 120px rgba(0,0,0,.65)}
+canvas{display:block;width:100%;touch-action:none}
+#cv{height:min(62vh,460px)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;padding:4px 8px 6px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.ctl label{display:block;font-size:14px;font-weight:600;margin:12px 0 2px}
+.ctl input[type=range]{width:100%;height:44px;accent-color:var(--g)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.big{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(40px,7vw,60px);font-weight:700;line-height:1;background:linear-gradient(90deg,#36e29b,#9af7d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.facts div{background:var(--mist);border-radius:10px;padding:8px 10px}
+.facts b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:20px}
+.facts span{font-size:13px;color:var(--mute)}
+.card{border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));backdrop-filter:blur(6px)}
+.calc{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.calc input,.calc select{height:44px;border-radius:10px;border:1px solid var(--line);background:#07100d;color:var(--ink);padding:0 10px;font-size:16px;width:9em}
+</style>
+<main>
+<section class="tab show" id="lab"><div class="wrap">
+<div class="lab">
+ <div>
+  <div class="stage">
+   <canvas id="cv" aria-label="Two-bracket force diagram"></canvas>
+   <div class="legend"><span><i style="background:var(--red)"></i>Deactivation: forces on the teeth</span><span><i style="background:var(--blue)"></i>Activation: forces on the wire</span><span><i style="background:linear-gradient(#c9d3da,#4a545c)"></i>Engaged wire</span><span><i style="background:#999;height:2px"></i>Passive wire / slot axes</span></div>
+  </div>
+  <div class="row" style="margin-top:10px" id="presets"></div>
+  <div class="card" id="explain"></div>
+ </div>
+ <div class="ctl">
+  <div class="row" id="modes">
+   <button data-m="pos" class="on">Brackets</button><button data-m="ang">Slot angles</button><button data-m="vb">V-bend</button>
+  </div>
+  <div id="ctlpos">
+   <label for="L">Interbracket distance: <span id="Lv"></span> mm</label><input type="range" id="L" min="6" max="36" step="1" value="10">
+   <label for="step">Vertical step of bracket B: <span id="stepv"></span> mm</label><input type="range" id="step" min="-4" max="4" step="0.1" value="1">
+   <label for="ta">Slot tip, bracket A: <span id="tav"></span>°</label><input type="range" id="ta" min="-30" max="30" step="0.5" value="0">
+   <label for="tb">Slot tip, bracket B: <span id="tbv"></span>°</label><input type="range" id="tb" min="-30" max="30" step="0.5" value="0">
+  </div>
+  <div id="ctlang" hidden>
+   <label for="aA">θA, slot A to interbracket axis: <span id="aAv"></span>°</label><input type="range" id="aA" min="-25" max="25" step="0.5" value="10">
+   <label for="aB">θB, slot B to interbracket axis: <span id="aBv"></span>°</label><input type="range" id="aB" min="-25" max="25" step="0.5" value="10">
+  </div>
+  <div id="ctlvb" hidden>
+   <label for="vp">V-bend position from bracket A (V/L): <span id="vpv"></span></label><input type="range" id="vp" min="0" max="1" step="0.01" value="0.5">
+   <label for="vang">Bend angle: <span id="vangv"></span>°</label><input type="range" id="vang" min="4" max="40" step="1" value="20">
+  </div>
+  <label for="arch">Arch shown</label>
+  <div class="row" id="archs"><button data-a="md" class="on">Mandibular</button><button data-a="mx">Maxillary</button></div>
+  <label>Show</label>
+  <div class="row" id="views"><button data-v="de" class="on">Forces on teeth</button><button data-v="ac">Forces on wire</button></div>
+  <div style="margin-top:16px" class="src">Geometry</div>
+  <div class="big" id="cls">Class I</div>
+  <div id="clsnote" class="src"></div>
+  <div class="facts">
+   <div><b id="fk"></b><span>θA/θB (smaller ÷ larger angle)</span></div>
+   <div><b id="fm"></b><span>MA/MB, moment ratio</span></div>
+   <div><b id="fmfA"></b><span>M/F at bracket A</span></div>
+   <div><b id="fmfB"></b><span>M/F at bracket B</span></div>
+  </div>
+  <div class="card">
+   <h3>Measure one value, solve the rest</h3>
+   <p class="src" style="margin:0 0 8px">Once the geometry is known, one measured force or moment plus the distance gives the whole system (Burstone &amp; Choy).</p>
+   <div class="calc">
+    <select id="mtype" aria-label="What you measured"><option value="F">Vertical force (g)</option><option value="M">Larger moment (gmm)</option></select>
+    <input id="mval" type="number" inputmode="decimal" value="100" aria-label="Measured value">
+   </div>
+   <div id="solved" style="margin-top:10px"></div>
+  </div>
+ </div>
+</div>
+</div></section>
+
+<style>
+#cc{height:340px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.cl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.cl div{background:var(--mist);border-radius:10px;padding:10px}
+.cl b{font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;display:block}
+</style>
+<section class="tab" id="curve"><div class="wrap">
+<h2>A big change in angle can mean a tiny change in force</h2>
+<p style="max-width:70ch">The six classes are points on one continuous line. From Class I to Class II the moment ratio barely moves; between Class V and Class VI it swings hard. That sensitivity is why a Class V system is rarely delivered with one wire (Burstone &amp; Choy).</p>
+<div class="stage"><canvas id="cc" aria-label="Moment ratio versus angle ratio"></canvas>
+<div class="legend"><span><i style="background:var(--g)"></i>MA/MB = (2k+1)/(k+2)</span><span><i style="background:var(--yel)"></i>Vertical force, relative (∝ 1+k)</span><span><i style="background:var(--red);width:10px;height:10px;border-radius:50%"></i>Your current set-up</span></div></div>
+<div class="cl" id="clist"></div>
+<div class="card"><h3>The equations behind the lab</h3>
+<p style="margin:0">For a straight wire between two ideal brackets (small deflections, no friction, no play):</p>
+<p style="font-family:Inter,sans-serif;font-weight:600;font-size:17px">F = 6EI(θA+θB)/L² &nbsp;·&nbsp; MA = 2EI(2θA+θB)/L &nbsp;·&nbsp; MB = 2EI(θA+2θB)/L</p>
+<p class="src" style="margin:0">E is the wire's modulus, I its moment of inertia, L the interbracket distance, θ in radians. EI cancels out of every ratio, so the class, MA/MB and M/F depend on geometry alone. Burstone &amp; Choy.</p></div>
+</div></section>
+
+<style>
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+#cv2,#cv3{height:300px}
+.status{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:22px;margin:8px 0}
+.ok{color:var(--g)}.no{color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--g)}
+</style>
+<section class="tab" id="det"><div class="wrap">
+<h2>Can you solve it with a force gauge?</h2>
+<p style="max-width:72ch">An appliance is <b>statically determinate</b> when equilibrium alone (ΣF = 0, ΣM = 0) gives every force and moment. It is <b>statically indeterminate</b> when those two equations are not enough (as the book's glossary defines them). Clinically, only forces can be measured, not moments.</p>
+<p class="src" style="max-width:72ch">"One-couple" and "two-couple" are widely used teaching terms. This book does not use them; here they are mapped to the book's own ideas: the cantilever with one point contact (ch 16) and the wire engaged in two brackets (ch 15).</p>
+<div class="det">
+ <div class="card">
+  <h3>One-couple system: the cantilever</h3>
+  <div class="stage"><canvas id="cv2" aria-label="Cantilever force system"></canvas></div>
+  <div class="ctl">
+   <label for="cf">Force measured at the hook: <span id="cfv"></span> g</label><input type="range" id="cf" min="10" max="150" step="5" value="40">
+   <label for="cd">Distance from tube to hook: <span id="cdv"></span> mm</label><input type="range" id="cd" min="5" max="40" step="1" value="20">
+  </div>
+  <div class="status ok" id="cres"></div>
+  <p class="src">Fully engaged at one end, tied at a single point at the other. The tied tooth gets a force only; the engaged tooth gets an equal, opposite force plus a couple M = F × d. Measure F and d and you know everything. The force system stays constant in direction as it deactivates, with a near-constant M/F.</p>
+ </div>
+ <div class="card">
+  <h3>Two-couple system: wire in two brackets</h3>
+  <div class="stage"><canvas id="cv3" aria-label="Two bracket unknowns"></canvas></div>
+  <p style="margin:8px 0 0">Unknowns: FA, FB, MA, MB. Equations from equilibrium: 2. What else do you know?</p>
+  <label class="chk"><input type="checkbox" id="k1"> I measured one vertical force with a gauge</label>
+  <label class="chk"><input type="checkbox" id="k2"> I identified the bracket geometry (θA/θB)</label>
+  <label class="chk"><input type="checkbox" id="k3"> I know the interbracket distance</label>
+  <div class="status" id="dres"></div>
+  <p class="src" id="dexp"></p>
+ </div>
+</div>
+<div class="card"><h3>The bridge between them</h3><p style="margin:0">A Class IV geometry puts no moment on one bracket: only a force acts there. That is exactly a free-end cantilever. So when a two-bracket system becomes too sensitive to deliver with one wire, as in Class V, the book replaces it with a cantilever on an extension, which delivers the same force system continuously.</p></div>
+</div></section>
+
+<style>
+.steps{counter-reset:s;display:grid;gap:10px;margin:12px 0}
+.steps div{background:var(--mist);border-radius:12px;padding:10px 12px 10px 48px;position:relative}
+.steps div::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--g);color:#fff;font-weight:700;text-align:center;line-height:26px}
+#cv4{height:300px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.rules div{border-left:4px solid var(--g);padding:6px 12px;background:var(--mist);border-radius:0 10px 10px 0}
+</style>
+<section class="tab" id="eq"><div class="wrap">
+<h2>Four steps to a valid force diagram</h2>
+<p style="max-width:72ch">Worked on the book's own case: a 2 × 4 intrusion arch from first molar to incisors. You plan an intrusive force and a root-torque moment on the incisors. What does the molar get? (the equilibrium chapter)</p>
+<div class="det">
+ <div>
+  <div class="stage"><canvas id="cv4" aria-label="Equilibrium solver diagram"></canvas></div>
+  <div class="row" style="margin-top:8px" id="eqsteps"><button data-s="1" class="on">Step 1</button><button data-s="2">Step 2</button><button data-s="3">Step 3</button><button data-s="4">Step 4</button></div>
+ </div>
+ <div class="ctl">
+  <label for="ef">Intrusive force planned on incisors: <span id="efv"></span> g</label><input type="range" id="ef" min="10" max="100" step="5" value="40">
+  <label for="ed">Incisor-to-molar distance: <span id="edv"></span> mm</label><input type="range" id="ed" min="20" max="40" step="1" value="30">
+  <label for="em">Labial root torque on incisors: <span id="emv"></span> gmm</label><input type="range" id="em" min="0" max="800" step="50" value="300">
+  <div class="card" id="eqtext"></div>
+ </div>
+</div>
+<h3 style="margin-top:24px">Rules for diagrams that cannot double-talk</h3>
+<p class="src">Paraphrased from the book's appendix on developing useful force diagrams.</p>
+<div class="rules" id="rules"></div>
+</div></section>
+
+<style>
+.pl{width:100%;border-collapse:collapse}
+.pl th,.pl td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.pl th{font-family:"Space Grotesk",Inter,sans-serif}
+.tag{display:inline-block;background:var(--g);color:#fff;border-radius:6px;padding:0 8px;font-weight:600;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<section class="tab" id="clinic"><div class="wrap">
+<h2>Pick the geometry, then build it</h2>
+<p style="max-width:72ch">How the book uses each geometry in real cases. Tap a row to load it into the lab.</p>
+<table class="pl stack"><thead><tr><th>Geometry</th><th>Clinical situation</th><th>How it was delivered</th></tr></thead><tbody id="pbody"></tbody></table>
+<div class="card"><h3>Three habits from the chapter</h3>
+<p style="margin:0 0 6px"><b>Read the geometry before you tie in a straight wire.</b> Brackets cannot think: a straight wire in misaligned brackets may create a new malocclusion on the way, and can tilt the occlusal plane.</p>
+<p style="margin:0 0 6px"><b>Remember these are initial force systems.</b> As teeth move, geometry, forces and M/F change and must be monitored.</p>
+<p style="margin:0"><b>Lengthen the span when you can.</b> A longer interbracket distance lowers the load-deflection rate, makes bends easier to judge, keeps M/F steadier and gives more moment with less vertical force.</p></div>
+</div></section>
+
+<style>
+#cv5{height:300px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.score{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;font-weight:700}
+.fb{min-height:3em;margin-top:10px}
+</style>
+<section class="tab" id="quiz"><div class="wrap">
+<h2>Name the geometry</h2>
+<p style="max-width:70ch">Look at the two slot axes and the line joining the bracket centres. Which class is it? The forces appear after you answer.</p>
+<div class="det">
+ <div class="stage"><canvas id="cv5" aria-label="Quiz bracket pair"></canvas></div>
+ <div>
+  <div class="score" id="score">0 / 0</div>
+  <div class="opts" id="opts"></div>
+  <div class="fb card" id="fb">Pick a class.</div>
+  <button id="next" style="margin-top:10px">Next pair</button>
+  <p class="src">Tip: find where the two slot axes cross. Parallel: Class I. Outside the brackets: Class II. At a bracket: Class III. One third of the span: Class IV. Near the centre: Class V. Exactly at the centre: Class VI.</p>
+ </div>
+</div>
+</div></section>
+</main>
+
+<style>
+footer{background:#020605;border-top:1px solid var(--line);padding:22px 0;margin-top:10px;font-size:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+</style>
+<footer><div class="wrap">
+<p style="font-family:'Space Grotesk',Inter,sans-serif;font-size:18px;font-weight:700">Created by Dr. Ajay Kubavat &amp; Dr. Ravikumar Anthony</p><p>© 2026 OrthIntel™. All rights reserved.</p>
+<p>Concepts, formulas, ratios and clinical examples: Burstone CJ, Choy K. <i>The Biomechanical Foundation of Clinical Orthodontics</i>. Quintessence Publishing; 2015. Explanations here are original paraphrase; no figures are reproduced.</p>
+<p class="src">Model limits, as in the book: two dimensions, small deflections, ideal brackets, friction, bracket play and mesiodistal forces ignored, initial force system only. The six-geometry rules do not apply to loops or lingual arches. The class name for an in-between set-up uses the lab's own cut-offs, midway between the book's six reference moment ratios; with these, V-bend positions reproduce every row of the book's V-bend table. For teaching; not a substitute for clinical judgement.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+const S={mode:'pos',arch:'md',view:'de'};
+const CLS=[{n:'I',k:1,m:1,p:'328'},{n:'II',k:.5,m:.8,p:'329–330'},{n:'III',k:0,m:.5,p:'330'},{n:'IV',k:-.5,m:0,p:'331'},{n:'V',k:-.75,m:-.4,p:'331'},{n:'VI',k:-1,m:-1,p:'331'}];
+const TXT={
+I:'Slots parallel but not in line. Equal moments in the same direction on both teeth, balanced by equal and opposite vertical forces: one tooth is intruded, the other extruded.',
+II:'One slot angle is half the other, yet the moment only drops to about 0.8 of its partner. For practical purposes Class I and Class II deliver the same force system.',
+III:'One slot lies on the interbracket axis, but it still feels a moment, half that of the other bracket and in the same direction. A wire lifted to that bracket cuts across it at an angle.',
+IV:'One bracket feels no moment at all, only a force: the same force system as a free-end cantilever.',
+V:'Small opposite moments; the vertical forces are small too. Very sensitive to tiny changes, so the book prefers a cantilever on an extension to deliver it.',
+VI:'Equal and opposite couples and no vertical forces. The slot axes cross exactly midway between the brackets.'};
+/* name by moment ratio, cut-offs midway between the book's reference ratios (1, .8, .5, 0, -.4, -1) */
+function classify(k){const r=(2*k+1)/(k+2),b=[.9,.65,.25,-.2,-.7];let i=0;while(i<5&&r<=b[i])i++;return CLS[i]}
+function setup(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.save();x.fillStyle='#93a89d';x.globalAlpha=.45;x.font='600 10px Inter';x.textAlign='left';x.fillText('OrthIntel · Dr. Ajay Kubavat & Dr. Ravikumar Anthony',8,14);x.restore();return {x,w:r.width,h:r.height}}
+function arrow(x,x0,y0,x1,y1,col,lw=3.5){const a=Math.atan2(y1-y0,x1-x0),l=Math.hypot(x1-x0,y1-y0);if(l<2)return;x.save();x.shadowColor=col;x.shadowBlur=14;x.lineCap='round';x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-9*Math.cos(a),y1-9*Math.sin(a));x.stroke();x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-13*Math.cos(a-.4),y1-13*Math.sin(a-.4));x.lineTo(x1-13*Math.cos(a+.4),y1-13*Math.sin(a+.4));x.closePath();x.fill();x.restore()}
+/* moment arc: m>0 = counter-clockwise on screen */
+function moment(x,cx,cy,m,col,r=26){const sw=Math.min(Math.abs(m),1)*1.6*Math.PI;if(sw<.12)return;x.save();x.shadowColor=col;x.shadowBlur=14;x.lineCap='round';const ccw=m>0,a0=-Math.PI/2+(ccw?sw/2:-sw/2),a1=-Math.PI/2-(ccw?sw/2:-sw/2);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=3;x.beginPath();x.arc(cx,cy,r,a0,a1,ccw?true:false);x.stroke();const tx=cx+r*Math.cos(a1),ty=cy+r*Math.sin(a1),tang=a1+(ccw?-Math.PI/2:Math.PI/2);x.beginPath();x.moveTo(tx+10*Math.cos(tang),ty+10*Math.sin(tang));x.lineTo(tx+6*Math.cos(tang+2.2),ty+6*Math.sin(tang+2.2));x.lineTo(tx+6*Math.cos(tang-2.2),ty+6*Math.sin(tang-2.2));x.closePath();x.fill();x.restore()}
+function tooth(x,cx,cy,ang,s,up){if(!(s>0))return;x.save();x.translate(cx,cy);x.rotate(-ang);if(!up)x.scale(1,-1);
+ const w=3.5*s,cw=2.6*s,inc=-4.6*s,cej=3.4*s,ap=cej+14*s;
+ /* root with PDL rim */
+ const root=new Path2D();root.moveTo(-cw,cej-.5*s);root.bezierCurveTo(-cw*1.02,cej+6*s,-cw*.55,ap-3*s,-.35*s,ap);root.quadraticCurveTo(0,ap+.5*s,.35*s,ap);root.bezierCurveTo(cw*.55,ap-3*s,cw*1.02,cej+6*s,cw,cej-.5*s);root.closePath();
+ x.strokeStyle='rgba(120,95,70,.28)';x.lineWidth=.7*s;x.stroke(root);
+ let gr=x.createLinearGradient(-cw,0,cw,0);gr.addColorStop(0,'#dcc69e');gr.addColorStop(.45,'#f0e2c3');gr.addColorStop(1,'#d3bb8f');x.fillStyle=gr;x.fill(root);x.strokeStyle='#a8916a';x.lineWidth=1;x.stroke(root);
+ x.strokeStyle='rgba(150,110,70,.35)';x.lineWidth=.9;x.beginPath();x.moveTo(0,cej+.5*s);x.lineTo(0,ap-1.2*s);x.stroke();
+ /* crown */
+ const cr=new Path2D();cr.moveTo(-cw,cej);cr.bezierCurveTo(-w*1.08,cej-2.5*s,-w*1.05,inc+2.2*s,-w*.78,inc+.6*s);cr.quadraticCurveTo(0,inc-.9*s,w*.78,inc+.6*s);cr.bezierCurveTo(w*1.05,inc+2.2*s,w*1.08,cej-2.5*s,cw,cej);cr.quadraticCurveTo(0,cej-1.1*s,-cw,cej);cr.closePath();
+ x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=22*Math.min(1,s/12);x.shadowOffsetY=6;x.fillStyle='#e9e2d0';x.fill(cr);x.restore();gr=x.createLinearGradient(-w,inc,w,cej);gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,'#f7f3e8');gr.addColorStop(1,'#e4dcc7');x.fillStyle=gr;x.fill(cr);x.strokeStyle='#a9a291';x.lineWidth=1.1;x.stroke(cr);
+ x.save();x.clip(cr);const rim=x.createLinearGradient(w,0,w*.4,0);rim.addColorStop(0,'rgba(140,240,200,.35)');rim.addColorStop(1,'rgba(140,240,200,0)');x.fillStyle=rim;x.fillRect(-w,inc-2*s,2*w,cej-inc+4*s);x.fillStyle='rgba(255,255,255,.65)';x.beginPath();x.ellipse(-w*.45,inc+3*s,w*.18,2.6*s,.08,0,7);x.fill();x.restore();
+ x.restore()}
+/* alveolar bone and gingiva band behind the roots */
+function gums(x,w,h,crest,up,s){const g=up?1:-1;x.save();const y0=crest-g*10*s,y1=crest+g*26*s;const gr=x.createLinearGradient(0,y0,0,y1);[[0,'rgba(214,118,124,0)'],[.18,'rgba(214,118,124,.06)'],[.3,'rgba(214,118,124,.26)'],[.42,'rgba(190,150,130,.30)'],[.7,'rgba(140,110,92,.16)'],[1,'rgba(120,95,80,0)']].forEach(([o,c])=>gr.addColorStop(o,c));x.fillStyle=gr;x.fillRect(0,Math.min(y0,y1),w,Math.abs(y1-y0));x.restore()}
+/* force arrow from bracket outward along screen unit dir (dx,dy) */
+function farrow(x,p,dx,dy,l,col){if(l<4)return;arrow(x,p[0]+dx*10,p[1]+dy*10,p[0]+dx*(l+10),p[1]+dy*(l+10),col)}
+function bracket(x,cx,cy,ang,s){if(!(s>0))return;x.save();x.translate(cx,cy);x.rotate(-ang);const bw=3.6*s,bh=3*s;
+ x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.roundRect(-bw/2+.4,-bh/2+.8,bw,bh,.6*s);x.fill();
+ let gr=x.createLinearGradient(0,-bh/2,0,bh/2);gr.addColorStop(0,'#eef2f5');gr.addColorStop(.5,'#b7c0c8');gr.addColorStop(1,'#7f8a94');x.fillStyle=gr;x.beginPath();x.roundRect(-bw/2,-bh/2,bw,bh,.6*s);x.fill();
+ x.fillStyle='#d9e0e6';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([i,j])=>{x.beginPath();x.roundRect(i>0?bw/2-1.3*s:-bw/2+.2*s,j>0?bh/2-1*s:-bh/2+.15*s,1.1*s,.85*s,.25*s);x.fill()});
+ x.fillStyle='#3b434a';x.fillRect(-bw/2,-.32*s,bw,.64*s);x.restore()}
+
+/* core mechanics: returns system for thA, thB (rad, CCW+ relative to interbracket axis), L mm */
+function mech(tA,tB,L){const MA=2*(2*tA+tB)/L,MB=2*(tA+2*tB)/L,F=6*(tA+tB)/(L*L);/* per unit EI, on the wire: moment CCW+, force at A up+ */
+let big=Math.abs(tB)>=Math.abs(tA)?'B':'A';const k=big==='B'?(tB?tA/tB:1):(tA?tB/tA:1);const r=big==='B'?(MB?MA/MB:1):(MA?MB/MA:1);return {MA,MB,F,k,r,big}}
+
+/* state from controls */
+function state(){const L=+$('L').value;let tA,tB,ph=0,step=0,vb=null;
+if(S.mode==='pos'){step=+$('step').value;ph=Math.atan2(step,L);tA=+$('ta').value*D-ph;tB=+$('tb').value*D-ph}
+else if(S.mode==='ang'){tA=+$('aA').value*D;tB=+$('aB').value*D}
+else{const v=+$('vp').value,b=+$('vang').value*D;const a1=b*(1-v),a2=b*v;tA=-a1;tB=a2;vb={v,a1,a2}}
+return {L,tA,tB,ph,step,vb}}
+
+let CUR=null,RAF=0;const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function tweenTo(T){if(!CUR||!!CUR.vb!==!!T.vb||RM.matches){CUR=JSON.parse(JSON.stringify(T));return true}let d=0;const k=.18;['tA','tB','ph','L'].forEach(n=>{const e=T[n]-CUR[n];CUR[n]+=e*k;d=Math.max(d,Math.abs(e)/(n==='L'?40:1))});if(T.vb)['v','a1','a2'].forEach(n=>{const e=T.vb[n]-CUR.vb[n];CUR.vb[n]+=e*k;d=Math.max(d,Math.abs(e))});if(d<.0004){CUR=JSON.parse(JSON.stringify(T));return true}return false}
+function backdrop(x,w,h){const g=x.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.max(w,h)*.7);g.addColorStop(0,'rgba(60,110,90,.35)');g.addColorStop(.5,'rgba(14,30,24,.2)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);x.save();x.globalAlpha=.06;x.strokeStyle='#8fe3bd';x.lineWidth=1;for(let i=0;i<w;i+=24){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=24){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}x.restore()}
+function drawLab(){const T=state(),done=tweenTo(T);cancelAnimationFrame(RAF);if(!done)RAF=requestAnimationFrame(drawLab);const st=CUR,mT=mech(T.tA,T.tB,T.L);
+const c=$('cv'),{x,w,h}=setup(c),m=mech(st.tA,st.tB,st.L);backdrop(x,w,h);
+const up=S.arch==='md';const sc=Math.min((w-150)/st.L,(h-60)/34);const s=sc;const cx0=w/2-st.L*sc/2,cy0=h/2+(up?-2:2)*sc;
+const P=(X,Y)=>[cx0+X*sc,cy0-Y*sc];
+const A=P(0,0),B=P(st.L*Math.cos(st.ph),st.L*Math.sin(st.ph));
+const slotA=st.tA+st.ph,slotB=st.tB+st.ph;
+const angA=st.vb?0:slotA,angB=st.vb?0:slotB;
+const crest=up?Math.max(A[1],B[1])+5*sc:Math.min(A[1],B[1])-5*sc;gums(x,w,h,crest,up,sc);tooth(x,A[0],A[1],angA,sc,up);tooth(x,B[0],B[1],angB,sc,up);
+/* interbracket axis */
+x.strokeStyle=css('--yel');x.setLineDash([6,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(...P(-6*Math.cos(st.ph),-6*Math.sin(st.ph)));x.lineTo(...P((st.L+6)*Math.cos(st.ph),(st.L+6)*Math.sin(st.ph)));x.stroke();
+/* slot axes */
+x.strokeStyle='#9aa0a6';const ext=st.L*1.4;[[A,angA],[B,angB]].forEach(([p,a])=>{x.beginPath();x.moveTo(p[0]-ext*sc*Math.cos(a),p[1]+ext*sc*Math.sin(a));x.lineTo(p[0]+ext*sc*Math.cos(a),p[1]-ext*sc*Math.sin(a));x.stroke()});x.setLineDash([]);
+/* passive V wire */
+const fr=(X,Y)=>{const c=Math.cos(st.ph),sn=Math.sin(st.ph);return P(X*c-Y*sn,X*sn+Y*c)};
+if(st.vb){x.strokeStyle='#9aa0a6';x.lineWidth=2;x.setLineDash([4,4]);const ax=st.vb.v*st.L,hy=st.vb.a1*ax;x.beginPath();x.moveTo(...fr(0,0));x.lineTo(...fr(ax,hy));x.lineTo(...fr(st.L,0));x.stroke();x.setLineDash([])}
+/* engaged wire: elastic deflection (hermite) + passive shape */
+const wp=[];for(let i=0;i<=60;i++){const t=i/60,X=t*st.L;let y=st.L*(st.tA*(t-2*t*t+t*t*t)+st.tB*(t*t*t-t*t));if(st.vb){const ax=st.vb.v*st.L;y+=X<=ax?st.vb.a1*X:st.vb.a1*ax-st.vb.a2*(X-ax)}wp.push(fr(X,y))}
+[['#4a545c',Math.max(3.2,.5*sc)],['#c9d3da',Math.max(1.6,.26*sc)],['#ffffff',Math.max(.6,.08*sc)]].forEach(([c,lw])=>{x.strokeStyle=c;x.lineWidth=lw;x.lineCap='round';x.beginPath();wp.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke()});
+bracket(x,A[0],A[1],angA,sc);bracket(x,B[0],B[1],angB,sc);
+/* forces */
+const sgn=S.view==='de'?-1:1,col=S.view==='de'?css('--red'):css('--blue');
+const Q=Math.max(Math.abs(m.MA),Math.abs(m.MB),Math.abs(m.F)*st.L/2)||1;
+const nx=-Math.sin(st.ph),ny=Math.cos(st.ph);
+const fA=sgn*m.F,fB=-sgn*m.F,len=64;
+[[A,fA],[B,fB]].forEach(([p,f])=>{const l=len*Math.abs(f)*st.L/2/Q,g=Math.sign(f);farrow(x,p,g*nx,-g*ny,l,col)});
+moment(x,A[0],A[1],sgn*m.MA/Q,col,22+sc*.6);moment(x,B[0],B[1],sgn*m.MB/Q,col,22+sc*.6);
+x.fillStyle=css('--ink');x.font='600 15px Inter';x.textAlign='center';x.fillText('A',A[0],A[1]+(up?1:-1)*(-7*sc)-(up?0:0));x.fillText('B',B[0],B[1]+(up?1:-1)*(-7*sc));
+/* readouts */
+const cl=classify(mT.k),big=mT.big;
+$('cls').textContent='Class '+cl.n;
+const exact=CLS.some(c=>Math.abs(c.k-mT.k)<.02);
+$('clsnote').textContent=(exact?'Matches the book\u2019s Class '+cl.n+' ratio':'Nearest class; you are between reference points')+(big==='A'?'. Larger angle is at A here, so the ratios are read as A over B reversed.':'');
+$('fk').textContent=mT.k.toFixed(2);$('fm').textContent=mT.r.toFixed(2);
+const mfA=Math.abs(mT.F)>1e-9?Math.abs(mT.MA/mT.F):Infinity,mfB=Math.abs(mT.F)>1e-9?Math.abs(mT.MB/mT.F):Infinity;
+$('fmfA').textContent=isFinite(mfA)?mfA.toFixed(1)+' mm':'pure couple';$('fmfB').textContent=isFinite(mfB)?mfB.toFixed(1)+' mm':'pure couple';
+const fdir=f=>Math.abs(f)<1e-9?'no vertical force':((f<0)===up?'intrusive':'extrusive');
+const rot=v=>Math.abs(v)<1e-9?'no':(v>0?'counter-clockwise':'clockwise');
+$('explain').innerHTML='<h3>Class '+cl.n+': what the teeth feel</h3><p style="margin:0 0 8px">'+TXT[cl.n]+'</p><p style="margin:0"><b>Tooth A:</b> '+fdir(-mT.F)+', '+rot(-mT.MA)+' moment. <b>Tooth B:</b> '+fdir(mT.F)+', '+rot(-mT.MB)+' moment <span class="src">(as seen in this view)</span>.</p>';
+/* solver */
+const val=+$('mval').value||0,ty=$('mtype').value;let EI=null;
+if(ty==='F'&&Math.abs(mT.F)>1e-9)EI=val/Math.abs(mT.F);if(ty==='M'){const mm=Math.max(Math.abs(mT.MA),Math.abs(mT.MB));if(mm>1e-9)EI=val/mm}
+$('solved').innerHTML=EI==null?'<span class="no">This geometry has no vertical force. Measure a moment instead.</span>':'<div class="facts" style="margin:0"><div><b>'+Math.round(EI*Math.abs(mT.F))+' g</b><span>vertical force, each tooth</span></div><div><b>'+Math.round(EI*Math.abs(mT.MA))+' gmm</b><span>moment at A</span></div><div><b>'+Math.round(EI*Math.abs(mT.MB))+' gmm</b><span>moment at B</span></div><div><b>'+T.L+' mm</b><span>distance used</span></div></div>';
+drawCurve();}
+
+function presetAng(k){S.mode='ang';syncMode();$('aB').value=12;$('aA').value=(12*k).toFixed(1);upd()}
+$('presets').innerHTML=CLS.map((c,i)=>'<button data-i="'+i+'">Class '+c.n+'</button>').join('')+'<button data-i="book">Book example (Fig 15-8)</button>';
+$('presets').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;if(i==='book'){S.mode='pos';syncMode();$('L').value=10;$('step').value=-1;$('ta').value=0;$('tb').value=0;$('mtype').value='F';$('mval').value=100;upd();return}presetAng(CLS[i].k)};
+function syncMode(){['pos','ang','vb'].forEach(m=>$('ctl'+m).hidden=S.mode!==m);document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));if(S.mode!=='pos'){$('ctl'+S.mode).prepend($('L').previousElementSibling,$('L'))}else{$('ctlpos').prepend($('L').previousElementSibling,$('L'))}}
+const grp=(id,key,fn)=>$(id).onclick=e=>{const v=e.target.dataset[key];if(!v)return;S[fn]=v;$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[key]===v));if(fn==='mode')syncMode();upd()};
+grp('modes','m','mode');grp('archs','a','arch');grp('views','v','view');
+function upd(){$('Lv').textContent=$('L').value;$('stepv').textContent=$('step').value;$('tav').textContent=$('ta').value;$('tbv').textContent=$('tb').value;$('aAv').textContent=$('aA').value;$('aBv').textContent=$('aB').value;$('vpv').textContent=(+$('vp').value).toFixed(2);$('vangv').textContent=$('vang').value;drawLab()}
+document.querySelectorAll('#lab input,#lab select').forEach(i=>i.addEventListener('input',upd));
+
+/* continuum chart */
+function drawCurve(){const c=$('cc');if(!c.offsetParent)return;const {x,w,h}=setup(c);const pl=48,pr=16,pt=16,pb=40;const X=k=>pl+(1-k)/2*(w-pl-pr),Y=v=>pt+(1-(v+1)/2)*(h-pt-pb);
+x.strokeStyle=css('--line');x.lineWidth=1;x.fillStyle=css('--mute');x.font='13px Inter';x.textAlign='right';[-1,-.5,0,.5,1].forEach(v=>{x.beginPath();x.moveTo(pl,Y(v));x.lineTo(w-pr,Y(v));x.stroke();x.fillText(v.toFixed(1),pl-6,Y(v)+4)});
+x.textAlign='center';CLS.forEach(c=>{x.fillText(c.n,X(c.k),h-pb+18)});x.fillText('θA/θB  (Class I on the left → Class VI on the right)',(pl+w-pr)/2,h-4);
+x.strokeStyle=css('--yel');x.lineWidth=2.5;x.beginPath();for(let i=0;i<=100;i++){const k=1-2*i/100,v=(1+k)/2;i?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v))}x.stroke();
+x.strokeStyle=css('--g');x.lineWidth=3;x.beginPath();for(let i=0;i<=100;i++){const k=1-2*i/100,v=(2*k+1)/(k+2);i?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v))}x.stroke();
+CLS.forEach(c=>{x.fillStyle=css('--g');x.beginPath();x.arc(X(c.k),Y(c.m),4,0,7);x.fill()});
+const st=state(),m=mech(st.tA,st.tB,st.L);const k=Math.max(-1,Math.min(1,m.k));x.fillStyle=css('--red');x.beginPath();x.arc(X(k),Y((2*k+1)/(k+2)),7,0,7);x.fill()}
+$('clist').innerHTML=CLS.map(c=>'<div><b>Class '+c.n+'</b>θA/θB '+c.k+' · MA/MB '+c.m+'</div>').join('');
+
+/* cantilever */
+function drawCant(){const c=$('cv2');if(!c.offsetParent)return;const {x,w,h}=setup(c);const F=+$('cf').value,d=+$('cd').value;$('cfv').textContent=F;$('cdv').textContent=d;
+const sc=(w-120)/40,ax=50,ay=h/2+10,bx=ax+d*sc;tooth(x,ax,ay,0,sc*.9,true);tooth(x,bx,ay-14,0,sc*.9,true);bracket(x,ax,ay,0,sc*.9);
+const defl=Math.min(30,F/5);x.strokeStyle='#9aa0a6';x.setLineDash([4,4]);x.lineWidth=2;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,ay+defl);x.stroke();x.setLineDash([]);
+const ty=ay-14;x.strokeStyle=css('--wire');x.lineWidth=3.5;x.beginPath();x.moveTo(ax,ay);x.bezierCurveTo(ax+(bx-ax)*.5,ay,bx-(bx-ax)*.3,ty+(ay+defl-ty)*.2,bx,ty);x.stroke();x.fillStyle=css('--wire');x.beginPath();x.arc(bx,ty,4,0,7);x.fill();
+const col=css('--red'),L=Math.min(70,F*.6);farrow(x,[bx,ty],0,1,L,col);farrow(x,[ax,ay],0,-1,L,col);moment(x,ax,ay,-Math.min(1,F*d/3000),col,28);
+x.fillStyle=css('--ink');x.font='600 14px Inter';x.textAlign='center';x.fillText(F+' g',bx+28,ay+30);x.fillText(F+' g + '+F*d+' gmm',ax+20,ay+70);x.fillText('tube',ax,ay-48);x.fillText('tie',bx,ay-58);
+$('cres').textContent='Determinate: M = '+F+' × '+d+' = '+(F*d)+' gmm · M/F = '+d+' mm'}
+['cf','cd'].forEach(i=>$(i).addEventListener('input',drawCant));
+
+function drawTwo(){const c=$('cv3');if(!c.offsetParent)return;const {x,w,h}=setup(c);const sc=Math.min((w-140)/22,h/40),ax=80,bx=w-80,ay=h/2+10;tooth(x,ax,ay,6*D,sc*.9,true);tooth(x,bx,ay-12,6*D,sc*.9,true);
+const dx=(bx-ax)/3,tn=Math.tan(6*D);x.strokeStyle=css('--wire');x.lineWidth=3.5;x.beginPath();x.moveTo(ax,ay);x.bezierCurveTo(ax+dx,ay-dx*tn,bx-dx,ay-12+dx*tn,bx,ay-12);x.stroke();bracket(x,ax,ay,6*D,sc*.9);bracket(x,bx,ay-12,6*D,sc*.9);
+const k1=$('k1').checked,k2=$('k2').checked,k3=$('k3').checked,col=css('--red');
+x.font='700 16px "Space Grotesk"';x.textAlign='center';
+[[ax,ay,'FA','MA'],[bx,ay-12,'FB','MB']].forEach(([px,py,f,mm],i)=>{x.fillStyle=col;farrow(x,[px,py],0,i?-1:1,50,col);moment(x,px,py,-.55,col,24);x.fillText((k1&&k2&&k3)||(k1&&i===0)?f+' ✓':f+' ?',px+(i?-40:40),py+(i?-44:50));x.fillText(k1&&k2&&k3?mm+' ✓':mm+' ?',px+(i?40:-40),py-30)});
+const det=k1&&k2&&k3;$('dres').className='status '+(det?'ok':'no');$('dres').textContent=det?'Now determinate':'Still indeterminate';
+$('dexp').textContent=det?'Equilibrium gives FB = −FA and MA + MB = F × L. The geometry supplies the missing third equation, the ratio MA/MB. Four unknowns, enough equations.':(k1&&!k2?'A force reading alone is not enough: the moments at the two brackets can be split in endless ways.':k2&&!k1?'Geometry gives only ratios. You still need one measured value to set the magnitude.':k1&&k2&&!k3?'You also need the distance between bracket centres to convert force into moment.':'Four unknowns, two equilibrium equations. Moments cannot be measured clinically.')}
+['k1','k2','k3'].forEach(i=>$(i).addEventListener('change',drawTwo));
+
+/* equilibrium solver */
+let es=1;function drawEq(){const c=$('cv4');if(!c.offsetParent)return;const {x,w,h}=setup(c);const F=+$('ef').value,d=+$('ed').value,Mi=+$('em').value;$('efv').textContent=F;$('edv').textContent=d;$('emv').textContent=Mi;
+const Mm=F*d-Mi;/* on wire at molar */const ix=w-60,mx=60,y=h/2;
+x.strokeStyle=css('--wire');x.lineWidth=4;x.beginPath();x.moveTo(mx,y);x.quadraticCurveTo((mx+ix)/2,y+18,ix,y);x.stroke();
+x.fillStyle=css('--ink');x.font='600 14px Inter';x.textAlign='center';x.fillText('Molar',mx,y+78);x.fillText('Incisors',ix,y+78);x.fillText(d+' mm',(mx+ix)/2,y+46);x.font='12px Inter';x.fillStyle=css('--mute');x.fillText('Maxillary arch, side view: up = intrusion',(mx+ix)/2,22);
+const act=es<4,col=act?css('--blue'):css('--red'),s=act?1:-1;
+/* activation (on wire): incisor force down, molar force up; incisor moment +Mi (CCW), molar +Mm */
+farrow(x,[ix,y],0,s,55,col);moment(x,ix,y,s*Math.min(1,Mi/900),col,26);
+if(es>=2)farrow(x,[mx,y],0,-s,55,col);
+if(es>=3&&Mm)moment(x,mx,y,s*Math.sign(Mm)*Math.min(1,Math.abs(Mm)/900),col,28);
+x.fillStyle=col;x.font='700 14px "Space Grotesk"';x.textAlign='left';x.fillText(F+' g',ix-64,y+s*58);x.fillText(Mi+' gmm',ix-82,y-34);if(es>=2)x.fillText(F+' g',mx+12,y-s*58);if(es>=3)x.fillText(Math.abs(Mm)+' gmm',mx+34,y+34);
+const t={1:'<b>Step 1.</b> Start from the force system you want on the teeth, then reverse it so it acts on the wire. Activation forces are drawn in blue.',2:'<b>Step 2. ΣF = 0.</b> A '+F+' g force acts on the wire at the incisors, so an equal and opposite '+F+' g force must act at the molar.',3:'<b>Step 3. ΣM = 0.</b> Take moments about the incisor bracket: '+F+' g × '+d+' mm − '+Mi+' gmm + M(molar) = 0, so the moment the wire needs at the molar is '+Math.abs(Mm)+' gmm'+(Mm>=0?', counter-clockwise in this view.':', clockwise in this view.'),4:'<b>Step 4.</b> Reverse everything to get the forces on the teeth (red). The molar gets an extrusive '+F+' g force and a '+Math.abs(Mm)+' gmm moment; the book reads this as molar extrusion with the crown moving distally and the root forward. With the book\u2019s numbers (40 g, 30 mm, 300 gmm) that moment is 900 gmm.'};
+$('eqtext').innerHTML=t[es]+'<p class="src" style="margin:8px 0 0">Each red force acts on its own tooth. They sum to zero, but they do not flatten or steepen the whole arch; the 2 × 4 diagram mainly tips the molar.</p>'}
+$('eqsteps').onclick=e=>{const s=e.target.dataset.s;if(!s)return;es=+s;$('eqsteps').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));drawEq()};
+['ef','ed','em'].forEach(i=>$(i).addEventListener('input',drawEq));
+const RULES=[['Keep every force on its line of action','A force arrow floating in space is wrong. Place it where it actually acts. Couples are free and can sit anywhere.'],['Arrows mean forces, nothing else','Do not use straight or curved arrows to show movement or to label parts; mark force arrows in one unique style.'],['Show equivalent systems in another colour','When you move a force to the CR as a force plus a couple, draw that in a separate colour so nobody reads it as an extra applied force.'],['The appliance must be in equilibrium','Draw activation forces on the wire and check they sum to zero. A diagram whose reversed forces cannot balance is impossible.'],['Do not mix activation and deactivation','A free-body diagram of the teeth shows deactivation forces only, in red. Anything acting on a hook or wire gets another colour.'],['The line of force decides','The spring or elastic sets the line of action, not the direction you imagine. Get the line right and the point of application follows.'],['Choose a useful point for equivalence','Replace a force with a force and couple at a point that helps, usually the CR of the tooth or segment.']];
+$('rules').innerHTML=RULES.map(r=>'<div><b>'+r[0]+'</b><br>'+r[1]+'</div>').join('');
+
+/* playbook */
+const PB=[['I','Mesially tipped, partly erupted second molar; button first, then the slots formed Class I','Straight wire gave extrusion plus tip-back on the molar and a helpful moment on the anchor unit; a Z-bend raised the magnitude','359–360',1],['II','After group A retraction: controlled tipping anteriorly, mesial root movement posteriorly needed','Root spring with two bends, the posterior angle half the anterior, over a long canine-to-molar span','360–361',.5],['III','Forward-tipped second molar, straight wire to second premolar','Gives the right tip-back on the molar but also extrudes it and tips the anterior teeth; consider changing the geometry','355',0],['IV','Extraction arch: anterior segment needs rotation to match a single occlusal plane','Two bends at the brackets, posterior angle opposite in direction','361',-.5],['V','After space closure, mandibular arch needed a Class V system','Cantilever with its free end as far distal as possible to the CR of the posterior segment','361',-.75],['VI','Converging roots of canine and first premolar; adjacent roots blocking an unerupted premolar','Curved TMA segment in two brackets, or brackets intentionally angulated plus open coil spring','361–363',-1],['III → IV','Separately retracted canine left a Class III relationship with an unwanted posterior moment','A single V-bend changed the slot angle to Class IV; a second small bend for fine-tuning','363',-.5]];
+$('pbody').innerHTML=PB.map((r,i)=>'<tr data-i="'+i+'" style="cursor:pointer"><td><span class="tag">'+r[0]+'</span></td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+$('pbody').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;show('lab');presetAng(PB[tr.dataset.i][4]);scrollTo({top:0})};
+
+/* quiz */
+let qk=1,qs=0,qn=0,ans=false;function newQ(){const c=CLS[Math.floor(Math.random()*6)];qk=c.k;const sB=(Math.random()<.5?-1:1)*(9+Math.random()*6);const flip=Math.random()<.5;Q.tA=flip?sB:sB*qk;Q.tB=flip?sB*qk:sB;Q.ans=c.n;ans=false;$('fb').textContent='Pick a class.';drawQ(false)}
+const Q={};function drawQ(rev){const c=$('cv5');if(!c.offsetParent)return;const {x,w,h}=setup(c);const L=12,sc=Math.min((w-120)/L*.42,h/36),A=[w*.25,h/2-2*sc],B=[w*.75,h/2-2*sc];gums(x,w,h,h/2+3*sc,true,sc);
+[[A,Q.tA],[B,Q.tB]].forEach(([p,t])=>{tooth(x,p[0],p[1],t*D,sc,true);x.strokeStyle='#9aa0a6';x.setLineDash([5,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(p[0]-L*1.3*sc*Math.cos(t*D),p[1]+L*1.3*sc*Math.sin(t*D));x.lineTo(p[0]+L*1.3*sc*Math.cos(t*D),p[1]-L*1.3*sc*Math.sin(t*D));x.stroke();x.setLineDash([]);bracket(x,p[0],p[1],t*D,sc)});
+x.strokeStyle=css('--yel');x.setLineDash([6,5]);x.beginPath();x.moveTo(20,h/2);x.lineTo(w-20,h/2);x.stroke();x.setLineDash([]);
+if(rev){const m=mech(Q.tA*D,Q.tB*D,L),q=Math.max(Math.abs(m.MA),Math.abs(m.MB),Math.abs(m.F)*L/2)||1,col=css('--red');moment(x,A[0],A[1],-m.MA/q,col,22);moment(x,B[0],B[1],-m.MB/q,col,22);const l=60*Math.abs(m.F)*L/2/q;const g=Math.sign(-m.F);farrow(x,A,0,-g,l,col);farrow(x,B,0,g,l,col)}}
+$('opts').innerHTML=CLS.map(c=>'<button data-c="'+c.n+'">'+c.n+'</button>').join('');
+$('opts').onclick=e=>{const n=e.target.dataset.c;if(!n||ans)return;ans=true;qn++;const ok=n===Q.ans;if(ok)qs++;$('score').textContent=qs+' / '+qn;$('fb').innerHTML=(ok?'<b class="ok">Correct.</b> ':'<b class="no">Not quite: it is Class '+Q.ans+'.</b> ')+TXT[Q.ans];drawQ(true)};
+$('next').onclick=newQ;
+
+/* tabs */
+function show(t){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('show',s.id===t));$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));try{history.replaceState(null,'','#'+t)}catch(e){}redraw()}
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
+function redraw(){drawLab();drawCurve();drawCant();drawTwo();drawEq();drawQ(ans)}
+new ResizeObserver(redraw).observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const h0=location.hash.slice(1);syncMode();upd();newQ();if(['lab','curve','det','eq','clinic','quiz'].includes(h0))show(h0);
+}
+</script>
+<script>try{if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
+</body>
+</html>

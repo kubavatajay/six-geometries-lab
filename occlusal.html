@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Occlusal Geometry Reader</title>
+<meta name="claude:search" content="An orthodontic tool that reads first-order bracket geometry from an occlusal photo of a cast. The user taps the midline and each bracket's centre and slot direction; the tool classifies every adjacent bracket pair into the six geometries, shows the buccal-lingual forces and mesial-in or mesial-out moments a straight wire would deliver, and checks them against the user's treatment goal for consistency. Works like an annotated photo measuring app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#04090a">
+<link rel="icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04090a;--ink:#ecf6f0;--mute:#93a89d;--mist:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--g:#2fd48f;--red:#ff5a4e;--blue:#4c8dff;--yel:#f2b33d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 700px at 80% -10%,rgba(47,212,143,.10),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}h1{font-size:clamp(32px,6vw,48px)}h2{font-size:clamp(22px,4vw,30px)}h3{font-size:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit}
+button,select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#07100d;color:var(--ink);padding:0 12px;cursor:pointer;font-size:16px}
+button.on,button.pri{background:linear-gradient(180deg,#36e29b,#18a96d);border-color:#36e29b;color:#03140c;font-weight:600}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.src{font-size:13px;color:var(--mute)}
+.wm{position:fixed;right:10px;bottom:10px;z-index:50;pointer-events:none;font:700 11px "Space Grotesk",sans-serif;color:var(--mute);opacity:.55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wm" aria-hidden="true" id="wm"></div>
+
+<style>
+header{background:radial-gradient(90% 160% at 80% -20%,rgba(47,212,143,.28) 0%,transparent 55%),linear-gradient(180deg,#020605,#04090a);color:#eaf7f0;padding:48px 0 36px;border-bottom:1px solid var(--line)}header h1{color:#fff}header p{margin:0;max-width:64ch}
+.by{display:inline-block;font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;margin-top:14px;font-size:14px;border:1px solid #2c6b50;border-radius:999px;padding:4px 12px;color:#bfeed8}
+</style>
+<header><div class="wrap">
+<h1>Occlusal Geometry Reader</h1>
+<p>Photograph the cast from the occlusal view, tap the brackets, and see what a straight wire would do to every pair of neighbouring teeth: which way it pushes, which way it rotates, and whether that matches your goal.</p>
+<div class="by">Created by Dr. Ajay Kubavat &amp; Dr. Ravikumar Anthony · OrthIntel</div>
+<p style="margin-top:12px"><a href="index.html" style="color:#bfeed8;font-weight:600">← Back to the Six Geometries Lab</a></p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding:18px 0}
+@media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:radial-gradient(70% 80% at 50% 40%,#13261e 0%,#08110e 60%,#030706 100%);border:1px solid var(--line);border-radius:22px;padding:8px;position:relative;box-shadow:0 40px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06)}
+#cv{display:block;width:100%;height:min(70vh,560px);touch-action:none;cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hint{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px;margin:10px 0 0}
+.chip{display:inline-block;border-radius:6px;padding:0 8px;color:#fff;font-weight:600;font-size:14px;background:var(--g)}
+.card{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02))}
+.pair h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cls{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;color:var(--g);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.two div{background:var(--mist);border-radius:10px;padding:8px}
+.goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.goal select{width:100%;padding:0 6px;font-size:15px}
+.verdict{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--mist)}
+.ok{color:var(--g);font-weight:700}.no{color:var(--red);font-weight:700}.warn{color:var(--yel);font-weight:700}
+input[type=file]{display:none}
+</style>
+<main class="wrap"><div class="grid">
+<div>
+ <div class="stage"><canvas id="cv" aria-label="Occlusal photo with bracket marks"></canvas></div>
+ <p class="hint" id="hint"></p>
+ <div class="row">
+  <label class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--g);color:#fff;cursor:pointer">Upload occlusal photo<input type="file" id="file" accept="image/*"></label>
+  <button id="undo">Undo</button><button id="clear">Start over</button><button id="sample">Load sample arch</button>
+ </div>
+ <div class="row" id="wm2"><span class="src" style="align-self:center">Reference wire:</span><button data-w="arch" class="on">Preformed arch form</button><button data-w="straight">Straight segment per pair</button>
+ </div>
+ <p class="src">Your photo stays in this browser; nothing is uploaded. For each bracket tap its centre, then tap a second point along the slot (the mesiodistal line of the bracket). Tap brackets in order along the arch.</p>
+ <div class="card"><h3>How to read the result</h3>
+ <p style="margin:0 0 6px">Each pair of neighbouring brackets is treated as a two-bracket segment, as in chapter 15. By default the passive wire is a smooth arch form fitted through your brackets (green dotted line), so only departures from that arch form create forces; choose "straight segment" to see what an unformed straight wire would do. The fitted arch form is an estimate from your marks, not an ideal arch. In the occlusal view the "vertical" forces become <b>buccal or lingual</b> forces and the couples become <b>rotations</b> (the book notes these relationships hold in every plane of space, and shows the same effect in the occlusal view).</p>
+ <p style="margin:0" class="src">Limits: two-dimensional, small deflections, ideal brackets, no friction or play, initial force system only. Do not use it for loops or lingual arches; the six-geometry rules do not apply there. A continuous archwire links more than two teeth, so read neighbouring pairs together (the book's three-bracket analysis). This is a teaching aid; the mechanics decision stays with the clinician.</p></div>
+</div>
+<div>
+ <h2>Pairs</h2><p class="src" style="margin-top:-4px">Tap a pair to show its forces (red) on the photo.</p>
+ <div id="pairs"><p class="src">Mark at least two brackets to see a pair.</p></div>
+ <div class="card"><h3>Quick check: the cantilever test</h3><p style="margin:0">Imagine a bar fixed in the bracket of the tooth you want to move. Push its free end in the direction of the force you need, and look at which way the tooth would turn. If that turn is the rotation you want, the force system is consistent; if not, a straight wire cannot give you both.</p></div>
+</div>
+</div></main>
+
+<style>footer{background:#020605;border-top:1px solid var(--line);padding:20px 0;font-size:14px}footer p{margin:0 0 6px;max-width:80ch}</style>
+<footer><div class="wrap">
+<p style="font-family:'Space Grotesk',Inter,sans-serif;font-size:18px;font-weight:700">Created by Dr. Ajay Kubavat &amp; Dr. Ravikumar Anthony</p>
+<p>© 2026 OrthIntel™. All rights reserved.</p>
+<p>Geometry classes, force formulas, consistency rules and clinical options from Burstone CJ, Choy K. <i>The Biomechanical Foundation of Clinical Orthodontics</i>. Quintessence Publishing; 2015 (chapter 15). Explanations are original paraphrase.</p>
+<p class="src">Class names for in-between set-ups use cut-offs midway between the book's six reference moment ratios. Buccal is taken as the side away from the centre of the marked brackets, so mark enough of the arch for that to be meaningful.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+$('wm').textContent='OrthIntel';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+const CLS=[{n:'I',m:1},{n:'II',m:.8},{n:'III',m:.5},{n:'IV',m:0},{n:'V',m:-.4},{n:'VI',m:-1}];
+const classify=r=>{const b=[.9,.65,.25,-.2,-.7];let i=0;while(i<5&&r<=b[i])i++;return CLS[i]};
+const PG={I:'328',II:'329',III:'330',IV:'331',V:'331',VI:'331'};
+let img=null,mid=null,br=[],pend=null,goals={},focus=null;let view={s:1,ox:0,oy:0},W=0,H=0,sample=false;
+const cv=$('cv');let x;
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);W=r.width;H=r.height;fit();draw()}
+function fit(){const iw=img?img.width:600,ih=img?img.height:520;view.s=Math.min(W/iw,H/ih);view.ox=(W-iw*view.s)/2;view.oy=(H-ih*view.s)/2}
+const toS=p=>[view.ox+p[0]*view.s,view.oy+p[1]*view.s],toI=(sx,sy)=>[(sx-view.ox)/view.s,(sy-view.oy)/view.s];
+function arrow(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0);if(Math.hypot(x1-x0,y1-y0)<3)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.beginPath();x.moveTo(x1+4*Math.cos(a),y1+4*Math.sin(a));x.lineTo(x1-10*Math.cos(a-.45),y1-10*Math.sin(a-.45));x.lineTo(x1-10*Math.cos(a+.45),y1-10*Math.sin(a+.45));x.closePath();x.fill()}
+/* screen arc: m>0 counter-clockwise as seen on screen */
+function arc(cx,cy,m,col){const sw=Math.min(Math.abs(m),1)*1.5*Math.PI;if(sw<.15)return;const r=16,ccw=m>0,a0=-Math.PI/2,a1=a0+(ccw?-sw:sw);x.strokeStyle=x.fillStyle=col;x.lineWidth=2.5;x.beginPath();x.arc(cx,cy,r,a0,a1,ccw);x.stroke();const tx=cx+r*Math.cos(a1),ty=cy+r*Math.sin(a1),t=a1+(ccw?-Math.PI/2:Math.PI/2);x.beginPath();x.moveTo(tx+8*Math.cos(t),ty+8*Math.sin(t));x.lineTo(tx+5*Math.cos(t+2.2),ty+5*Math.sin(t+2.2));x.lineTo(tx+5*Math.cos(t-2.2),ty+5*Math.sin(t-2.2));x.closePath();x.fill()}
+
+/* ---- mechanics in math coordinates (y up) ---- */
+const M=p=>[p[0],-p[1]];
+/* least-squares polynomial fit, returns coefficient array (low to high) */
+function polyfit(ts,vs,deg){const n=deg+1,A=Array.from({length:n},()=>Array(n+1).fill(0));ts.forEach((t,i)=>{for(let r=0;r<n;r++){for(let c=0;c<n;c++)A[r][c]+=t**(r+c);A[r][n]+=vs[i]*t**r}});
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}return A.map((r,i)=>r[n]/r[i])}
+const pv=(c,t)=>c.reduce((s,a,i)=>s+a*t**i,0),pd=(c,t)=>c.reduce((s,a,i)=>i?s+i*a*t**(i-1):s,0);
+/* reference wire: smooth arch form fitted through the bracket centres (math coords) */
+function archForm(pts){const n=pts.length;if(n<4||wireMode==='straight')return null;
+ /* frame: x along the line joining the end brackets, so the arch is a single-valued curve y = f(x) */
+ const o=pts[0],e=pts[n-1],l=Math.hypot(e[0]-o[0],e[1]-o[1]),ex=[(e[0]-o[0])/l,(e[1]-o[1])/l],ey=[-ex[1],ex[0]];
+ const loc=p=>[(p[0]-o[0])*ex[0]+(p[1]-o[1])*ex[1],(p[0]-o[0])*ey[0]+(p[1]-o[1])*ey[1]],glob=(u,v)=>[o[0]+u*ex[0]+v*ey[0],o[1]+u*ex[1]+v*ey[1]];
+ const lp=pts.map(loc),xs=lp.map(q=>q[0]/l),ys=lp.map(q=>q[1]/l);if(xs.some((v,i)=>i&&v<=xs[i-1]))return null;
+ const c=polyfit(xs,ys,n>=7?4:2);
+ return {draw:t=>{const u=-.05+1.1*t;return glob(u*l,pv(c,u)*l)},at:p=>{const q=loc(p);let best=q[0]/l,bd=1e18;for(let i=0;i<=600;i++){const u=-.1+1.2*i/600,d=(u*l-q[0])**2+(pv(c,u)*l-q[1])**2;if(d<bd){bd=d;best=u}}const g=[1,pd(c,best)],gl=Math.hypot(...g);return {q:glob(best*l,pv(c,best)*l),tan:[(g[0]*ex[0]+g[1]*ey[0])/gl,(g[0]*ex[1]+g[1]*ey[1])/gl]}}}}
+let wireMode='arch';
+function analyse(){const out=[];if(br.length<2)return out;
+ const C=br.reduce((a,b)=>[a[0]+b.c[0]/br.length,a[1]+b.c[1]/br.length],[0,0]);const Cm=M(C),mm=mid?M(mid):null;
+ const pts=br.map(b=>M(b.c));const AF=archForm(pts);curve=AF;
+ for(let i=0;i<br.length-1;i++){const A=br[i],B=br[i+1],a=pts[i],b=pts[i+1];
+  /* passive wire points and tangents */
+  let wa=a,wb=b,ta=null,tb=null;if(AF){const ra=AF.at(a),rb=AF.at(b);wa=ra.q;wb=rb.q;ta=ra.tan;tb=rb.tan}
+  const L=Math.hypot(wb[0]-wa[0],wb[1]-wa[1]);if(L<1)continue;const u=[(wb[0]-wa[0])/L,(wb[1]-wa[1])/L],n=[-u[1],u[0]];
+  const ang=d=>{if(d[0]*u[0]+d[1]*u[1]<0)d=[-d[0],-d[1]];return Math.atan2(u[0]*d[1]-u[1]*d[0],u[0]*d[0]+u[1]*d[1])};
+  const sA=ang([A.d[0],-A.d[1]]),sB=ang([B.d[0],-B.d[1]]);const wA=ta?ang(ta):0,wB=tb?ang(tb):0;
+  const yA=(a[0]-wa[0])*n[0]+(a[1]-wa[1])*n[1],yB=(b[0]-wb[0])*n[0]+(b[1]-wb[1])*n[1];const ph=(yB-yA)/L;
+  const tA=sA-wA-ph,tB=sB-wB-ph;
+  const F=6*(tA+tB)/(L*L),MA=2*(2*tA+tB)/L,MB=2*(tA+2*tB)/L;/* on wire, per EI */
+  const fA=-F,fB=F,mA=-MA,mB=-MB;/* on teeth: force along n, moment CCW+ */
+  const midp=[(a[0]+b[0])/2,(a[1]+b[1])/2];const sg=Math.sign(n[0]*(midp[0]-Cm[0])+n[1]*(midp[1]-Cm[1]))||1;const buc=[n[0]*sg,n[1]*sg];
+  const big=Math.abs(tB)>=Math.abs(tA);const k=big?(tB?tA/tB:1):(tA?tB/tA:1);const r=(2*k+1)/(k+2);const cl=classify(r);
+  const Q=Math.max(Math.abs(MA),Math.abs(MB),Math.abs(F)*L/2)||1;const passive=Math.max(Math.abs(tA),Math.abs(tB))<2*Math.PI/180;
+  const tooth=(p,f,m)=>{let mes=null;if(mm){const s=Math.sign((mm[0]-p[0])*u[0]+(mm[1]-p[1])*u[1])||1;mes=[u[0]*s,u[1]*s]}
+   const fr=passive?0:Math.abs(f)*L/2/Q,mr=passive?0:Math.abs(m)/Q;const fd=fr<.08?'none':(f*sg>0?'buccal':'lingual');
+   let rot='none';if(mr>=.08){if(mes){const v=[-mes[1]*Math.sign(m),mes[0]*Math.sign(m)];rot=(v[0]*buc[0]+v[1]*buc[1])>0?'mesial out':'mesial in'}else rot=m>0?'counter-clockwise on screen':'clockwise on screen'}
+   return {f,m,fr,mr,fd,rot}};
+  out.push({i,A,B,L,u,n,tA,tB,k,r,cl,Q,passive,big:Math.max(Math.abs(tA),Math.abs(tB)),ta:tooth(a,fA,mA),tb:tooth(b,fB,mB)})}
+ return out}
+let curve=null;
+function draw(){if(!x)return;x.clearRect(0,0,W,H);
+ if(img)x.drawImage(img,view.ox,view.oy,img.width*view.s,img.height*view.s);else if(sample)drawSample();else{x.fillStyle=css('--mute');x.font='600 16px Inter';x.textAlign='center';x.fillText('Upload an occlusal photo, or load the sample arch',W/2,H/2)}
+ if(mid){const p=toS(mid);x.strokeStyle=css('--yel');x.lineWidth=2;x.setLineDash([5,4]);x.beginPath();x.moveTo(p[0],p[1]-30);x.lineTo(p[0],p[1]+30);x.stroke();x.setLineDash([]);x.fillStyle=css('--yel');x.font='700 13px Inter';x.textAlign='center';x.fillText('midline',p[0],p[1]-34)}
+ const P=analyse();
+ if(curve){x.strokeStyle=css('--g');x.globalAlpha=.55;x.lineWidth=2;x.setLineDash([2,5]);x.beginPath();for(let i=0;i<=100;i++){const g=curve.draw(i/100),p=toS([g[0],-g[1]]);i?x.lineTo(...p):x.moveTo(...p)}x.stroke();x.setLineDash([]);x.globalAlpha=1}
+ P.forEach(p=>{if(p.passive)return;const a=toS(p.A.c),b=toS(p.B.c);x.strokeStyle=css('--yel');x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();x.setLineDash([]);x.fillStyle=css('--g');x.font='700 14px "Space Grotesk",Inter';x.textAlign='center';const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const nx=p.n[0],ny=-p.n[1];const off=(p.ta.fd==='buccal'?-1:1)*0;x.fillText(p.cl.n,mx-nx*16,my-ny*16)});
+ br.forEach((s,j)=>{const c=toS(s.c);x.strokeStyle=css('--ink');x.lineWidth=1.5;const L=22;x.beginPath();x.moveTo(c[0]-s.d[0]*L,c[1]-s.d[1]*L);x.lineTo(c[0]+s.d[0]*L,c[1]+s.d[1]*L);x.stroke();x.fillStyle=css('--g');x.beginPath();x.arc(c[0],c[1],3.5,0,7);x.fill();const C0=br.reduce((a,b)=>[a[0]+b.c[0]/br.length,a[1]+b.c[1]/br.length],[0,0]),cc=toS(C0);let ox=c[0]-cc[0],oy=c[1]-cc[1];const ol=Math.hypot(ox,oy)||1;const lx=c[0]+ox/ol*20,ly=c[1]+oy/ol*20;x.fillStyle='#2fd48f';x.beginPath();x.arc(lx,ly,10,0,7);x.fill();x.fillStyle='#03140c';x.font='700 11px Inter';x.textAlign='center';x.fillText(j+1,lx,ly+4)});
+ if(pend){const c=toS(pend);x.strokeStyle=css('--g');x.lineWidth=3;x.beginPath();x.arc(c[0],c[1],9,0,7);x.stroke()}
+ /* net forces per tooth, from each pair, drawn in red */
+ const red=css('--red');const fp=P.find(p=>p.i===focus)||P.find(p=>!p.passive)||P[0];[fp].filter(Boolean).forEach(p=>{const a=toS(p.A.c),b=toS(p.B.c);x.strokeStyle=css('--g');x.lineWidth=4;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();[[p.A,p.ta,-1],[p.B,p.tb,1]].forEach(([s,t])=>{const c=toS(s.c);const len=34*t.fr;const nx=p.n[0]*Math.sign(t.f),ny=-p.n[1]*Math.sign(t.f);if(t.fr>=.08)arrow(c[0]+nx*8,c[1]+ny*8,c[0]+nx*(8+len),c[1]+ny*(8+len),red);arc(c[0],c[1],-t.m/p.Q,red)})});
+ x.save();x.globalAlpha=.6;x.fillStyle=css('--mute');x.font='600 11px Inter';x.textAlign='left';x.fillText('OrthIntel · Dr. Ajay Kubavat & Dr. Ravikumar Anthony',8,14);x.restore();
+ hint();list(P)}
+function hint(){$('hint').textContent=!img&&!sample?'Step 1: upload an occlusal photo of the cast.':!mid?'Step 2: tap the dental midline (between the central incisors).':pend?'Now tap a second point along bracket '+(br.length+1)+'\u2019s slot.':'Tap the centre of bracket '+(br.length+1)+' (in order along the arch), or review the pairs.'}
+
+/* sample arch, drawn and pre-marked */
+function drawSample(){x.save();x.translate(view.ox,view.oy);x.scale(view.s,view.s);
+ x.strokeStyle='rgba(214,140,140,.35)';x.lineJoin=x.lineCap='round';x.lineWidth=60;x.beginPath();SAMPLE.forEach((t,i)=>{const q=[t.c[0]+t.inw[0]*t.bl*.55,t.c[1]+t.inw[1]*t.bl*.55];i?x.lineTo(...q):x.moveTo(...q)});x.stroke();
+ SAMPLE.forEach(t=>{const ctr=[t.c[0]+t.inw[0]*t.bl*.55,t.c[1]+t.inw[1]*t.bl*.55];x.save();x.translate(...ctr);x.rotate(Math.atan2(t.d[1],t.d[0]));const md=t.md/2,bl=t.bl/2;
+  const gr=x.createRadialGradient(-md*.3,-bl*.3,1,0,0,Math.max(md,bl));gr.addColorStop(0,'#fffdf7');gr.addColorStop(1,'#e2d9c4');x.fillStyle=gr;x.strokeStyle='#a79f8c';x.lineWidth=1.2;x.beginPath();
+  if(t.type==='I'){x.ellipse(0,0,md,bl*.55,0,0,7)}else if(t.type==='C'){x.moveTo(-md,0);x.quadraticCurveTo(-md*.4,-bl,0,-bl);x.quadraticCurveTo(md*.4,-bl,md,0);x.quadraticCurveTo(md*.4,bl,0,bl);x.quadraticCurveTo(-md*.4,bl,-md,0)}else x.roundRect(-md,-bl,md*2,bl*2,t.type==='M'?bl*.55:bl*.8);
+  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=14;x.shadowOffsetY=4;x.fill();x.restore();x.stroke();x.strokeStyle='rgba(140,120,90,.55)';x.lineWidth=1;x.beginPath();if(t.type==='P'){x.moveTo(-md*.6,0);x.lineTo(md*.6,0)}if(t.type==='M'){x.moveTo(-md*.7,0);x.lineTo(md*.7,0);x.moveTo(-md*.1,-bl*.8);x.lineTo(md*.05,bl*.8)}x.stroke();x.restore()});
+ x.restore();
+ br.forEach(s=>{const c=toS(s.c);x.save();x.translate(...c);x.rotate(Math.atan2(s.d[1],s.d[0]));const g=x.createLinearGradient(0,-6,0,6);g.addColorStop(0,'#eef2f5');g.addColorStop(1,'#7f8a94');x.fillStyle=g;x.beginPath();x.roundRect(-7,-5,14,10,2);x.fill();x.fillStyle='#3b434a';x.fillRect(-7,-1.2,14,2.4);x.restore()});
+ x.fillStyle='#93a89d';x.font='12px Inter';x.textAlign='left';x.fillText('Sample arch (illustrative, not a patient)',10,H-10)}
+const seq_w=h=>2*h.reduce((a,t)=>a+t[1],0);
+const SAMPLE=(()=>{const A=.0025,Bq=1.08e-7,f=u=>150+A*u*u+Bq*u**4,fd=u=>2*A*u+4*Bq*u**3;
+ const tbl=[];let acc=0;for(let u=-215;u<=215;u+=.25){if(tbl.length)acc+=Math.hypot(.25,f(u)-f(u-.25));tbl.push([u,acc])}
+ const half=[['I',8.5,7],['I',6.5,6],['C',8,8],['P',7,9],['P',7,9.5],['M',10,11]];/* type, mesiodistal mm, buccolingual mm */
+ const seq=[...half].reverse().concat(half),sc=acc*.9/seq_w(half);const tot=seq.reduce((a,t)=>a+t[1],0)*sc;const mid0=tbl.find(r=>r[0]>=0)[1];let pos=mid0-tot/2;const out=[];
+ seq.forEach((t,i)=>{const L=pos+t[1]*sc/2;pos+=t[1]*sc;const r=tbl.find(q=>q[1]>=L)||tbl[tbl.length-1];const u=r[0];const sl=fd(u);let ang=Math.atan2(sl,1);const nrm=[-Math.sin(ang),Math.cos(ang)];/* +y points inside the arch */
+  let c=[300+u,f(u)];if(i===3)ang+=.30;if(i===7){ang-=.26;c=[c[0]+nrm[0]*7,c[1]+nrm[1]*7]}if(i===9)ang+=.2;
+  out.push({c,d:[Math.cos(ang),Math.sin(ang)],inw:nrm,type:t[0],md:t[1]*sc,bl:t[2]*sc})});return out})();
+/* ---- list ---- */
+const GO=['none','buccal','lingual'],RO=['none','mesial in','mesial out'];
+function list(P){if(!P.length){$('pairs').innerHTML='<p class="src">Mark at least two brackets to see a pair.</p>';return}
+ $('pairs').innerHTML=P.map(p=>{const g=goals[p.i]||{t:'B',f:'none',r:'none'};const T=g.t==='A'?p.ta:p.tb,O=g.t==='A'?p.tb:p.ta;const v=verdict(p,T,g);
+  const td=(lab,t)=>'<div><b>Bracket '+lab+'</b><br>'+(t.fd==='none'?'no buccolingual force':t.fd+' force')+'<br>'+(t.rot==='none'?'no rotation':t.rot+' rotation')+'</div>';
+  if(p.passive)return '<div class="card pair" data-p="'+p.i+'"><h3>Brackets '+(p.i+1)+'–'+(p.i+2)+' <span class="cls" style="color:var(--mute)">Passive</span></h3><p class="src" style="margin:0">Both slots sit within 2° of the reference wire: no meaningful force system.</p></div>';
+  return '<div class="card pair" data-p="'+p.i+'" style="cursor:pointer;'+(p.i===(focus??(P.find(q=>!q.passive)||P[0]).i)?'border-color:var(--g);border-width:2px':'')+'"><h3>Brackets '+(p.i+1)+'–'+(p.i+2)+' <span class="cls">Class '+p.cl.n+'</span><span class="src">MA/MB '+p.r.toFixed(2)+'</span></h3>'+(p.big>20*Math.PI/180?'<p class="src warn" style="margin:0">A slot angle exceeds 20°: beyond the small-deflection model, read the directions only.</p>':'')+'<div class="two">'+td(p.i+1,p.ta)+td(p.i+2,p.tb)+'</div>'+
+  '<div class="goal"><select data-i="'+p.i+'" data-k="t" aria-label="Tooth to move"><option value="A"'+(g.t==='A'?' selected':'')+'>Move '+(p.i+1)+'</option><option value="B"'+(g.t==='B'?' selected':'')+'>Move '+(p.i+2)+'</option></select><select data-i="'+p.i+'" data-k="f" aria-label="Force wanted">'+GO.map(o=>'<option'+(g.f===o?' selected':'')+'>'+o+'</option>').join('')+'</select><select data-i="'+p.i+'" data-k="r" aria-label="Rotation wanted">'+RO.map(o=>'<option'+(g.r===o?' selected':'')+'>'+o+'</option>').join('')+'</select></div><p class="src" style="margin:4px 0 0">Goal: tooth to move · force wanted · rotation wanted. The other tooth is the reference.</p><div class="verdict">'+v+'</div></div>'}).join('')}
+function verdict(p,T,g){if(g.f==='none'&&g.r==='none')return '<span class="src">Set a goal to check consistency.</span>';
+ if(!mid&&g.r!=='none')return '<span class="warn">Tap the midline first so mesial can be identified.</span>';
+ const fOK=g.f===T.fd,rOK=g.r===T.rot;const extraF=g.f==='none'&&T.fd!=='none',extraR=g.r==='none'&&T.rot!=='none';
+ let h='';
+ if(fOK&&rOK){h='<span class="ok">Consistent.</span> A straight wire pushes and turns this tooth the way you want.';if(p.cl.n==='V')h+=' But Class V is theoretically consistent and practically inefficient: it disappears as the tooth moves, the force is small, and the reference tooth gets the bigger moment. A cantilever delivers this system continuously.';else h+=' Geometry changes as teeth move, so re-check it at each visit.'}
+ else if(extraR&&fOK){h='<span class="no">Inconsistent: unwanted rotation.</span> The force is right but the wire also rotates the tooth. The book\u2019s fix: leave that tooth out of the bracket or tube and deliver the force with a cantilever, so it gets a force only.'}
+ else if(extraF&&rOK){h='<span class="no">Inconsistent: unwanted force.</span> The rotation is right but the wire also moves the tooth '+T.fd+'ly. Equal and opposite couples with no force need a Class VI geometry: a V-bend or curvature at the centre of the span, or virtual bracket repositioning.'}
+ else if(rOK&&!fOK){h='<span class="no">Inconsistent.</span> The rotation is right but the force goes the wrong way. Stepping the wire to fix the force would worsen the rotation; the book uses a different appliance here, such as a lingual elastic for a rotated molar (see the book’s lingual-arch chapter).'}
+ else if(fOK&&!rOK){h='<span class="no">Inconsistent.</span> The force is right but the rotation is opposite. Try the cantilever test, then change the geometry with a bend or use a separate spring.'}
+ else h='<span class="no">Inconsistent.</span> Neither the force nor the rotation matches. A straight wire has a fundamental problem here; creative bends or a loop design based on the goal force system are needed.';
+ const O=T===p.ta?p.tb:p.ta;h+='<br><span class="src">Reference tooth receives: '+(O.fd==='none'?'no force':O.fd+' force')+', '+(O.rot==='none'?'no rotation':O.rot+' rotation')+'. Check it has the anchorage to resist.</span>';return h}
+$('pairs').addEventListener('click',e=>{if(e.target.closest('select'))return;const c=e.target.closest('[data-p]');if(c){focus=+c.dataset.p;draw()}});
+$('pairs').addEventListener('change',e=>{const s=e.target;if(!s.dataset.i)return;const i=+s.dataset.i;goals[i]=goals[i]||{t:'B',f:'none',r:'none'};goals[i][s.dataset.k]=s.value;draw()});
+
+/* ---- input ---- */
+cv.addEventListener('pointerdown',e=>{if(!img&&!sample)return;const r=cv.getBoundingClientRect(),p=toI(e.clientX-r.left,e.clientY-r.top);
+ if(!mid){mid=p}else if(!pend){pend=p}else{let d=[p[0]-pend[0],p[1]-pend[1]];const l=Math.hypot(...d);if(l<2)return;br.push({c:pend,d:[d[0]/l,d[1]/l]});pend=null}draw()});
+$('undo').onclick=()=>{if(pend)pend=null;else if(br.length)br.pop();else mid=null;draw()};
+$('clear').onclick=()=>{mid=null;br=[];pend=null;goals={};focus=null;draw()};
+$('sample').onclick=()=>{img=null;sample=true;mid=[300,150];br=SAMPLE.map(t=>({c:t.c.slice(),d:t.d.slice()}));pend=null;goals={};fit();draw()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{img=im;sample=false;mid=null;br=[];pend=null;goals={};fit();draw()};im.src=URL.createObjectURL(f)};
+$('wm2').onclick=e=>{const w=e.target.dataset.w;if(!w)return;wireMode=w;$('wm2').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));draw()};
+new ResizeObserver(size).observe(cv);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('sample').click();
+}
+</script>
+</body>
+</html>
