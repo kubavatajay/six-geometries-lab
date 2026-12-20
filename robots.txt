@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kubavatajay.github.io/six-geometries-lab/sitemap.xml
