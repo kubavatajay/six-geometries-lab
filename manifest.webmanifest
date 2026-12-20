@@ -2,11 +2,12 @@
   "name": "The Six Geometries Lab",
   "short_name": "Six Geometries",
   "description": "Interactive orthodontic biomechanics: the six two-bracket geometries, determinate vs indeterminate systems, force diagrams and an occlusal cast reader. By Dr. Ajay Kubavat & Dr. Ravikumar Anthony, OrthIntel.",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#06140e",
-  "theme_color": "#06140e",
+  "background_color": "#04090a",
+  "theme_color": "#04090a",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
